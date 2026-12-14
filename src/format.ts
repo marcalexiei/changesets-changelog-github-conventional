@@ -37,6 +37,7 @@ interface Dependency {
 }
 
 const CHANGESETS_HEADING = /^### (?:Major|Minor|Patch) Changes$/u;
+const MAJOR_HEADING = '### Major Changes';
 // What Changesets writes as a version heading, so `## About` above it is not taken for one.
 const VERSION_HEADING = /^## \d+\.\d+\.\d+(?:[-+]\S*)?$/u;
 const DEPENDENCIES = /^- Updated dependencies\b/u;
@@ -53,14 +54,15 @@ function capitalise(text: string): string {
   return text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 }
 
-function parseEntry([first = '', ...rest]: Array<string>): Entry {
+function parseEntry([first = '', ...rest]: Array<string>, major: boolean): Entry {
   const groups = GITHUB_LINE.exec(first)?.groups;
   const summary = groups?.['summary'] ?? first.slice(2);
   const prefix = parsePrefix(summary);
   const type = prefix?.type;
 
   let key: SectionKey = 'other';
-  if (prefix?.breaking === true) {
+  // A major bump is breaking whether or not the summary says so with `!`.
+  if (major || prefix?.breaking === true) {
     key = 'breaking';
   } else if (type !== undefined && isCommitType(type)) {
     key = type;
@@ -127,39 +129,60 @@ function versionOf([heading = '']: Array<string>): string {
   return heading.slice('## '.length);
 }
 
-async function formatVersion(block: Array<string>, options: FormatOptions): Promise<Array<string>> {
-  const [heading = '', ...body] = block;
-  const items: Array<Array<string>> = [];
+interface Item {
+  lines: Array<string>;
+  /** Listed under Changesets' Major Changes. */
+  major: boolean;
+}
+
+/** Splits a version into the notes above Changesets' first heading and its list entries. */
+function splitVersion([heading = '', ...rest]: Array<string>): {
+  intro: string;
+  items: Array<Item>;
+} {
+  const firstHeading = rest.findIndex((line) => CHANGESETS_HEADING.test(line));
+  const items: Array<Item> = [];
   let item: Array<string> | undefined;
-  for (const line of body) {
+  let major = false;
+  for (const line of rest.slice(firstHeading)) {
     if (CHANGESETS_HEADING.test(line)) {
       item = undefined;
+      major = line === MAJOR_HEADING;
     } else if (line.startsWith('- ')) {
       item = [line];
-      items.push(item);
+      items.push({ lines: item, major });
     } else if (line.trim() === '' || /^\s/u.test(line)) {
       item?.push(line);
     } else {
       throw new Error(`Cannot sort ${heading}: "${line}" is not part of a list entry`);
     }
   }
+  return { intro: rest.slice(0, firstHeading).join('\n').trim(), items };
+}
+
+async function formatVersion(block: Array<string>, options: FormatOptions): Promise<Array<string>> {
+  const [heading = ''] = block;
+  // Notes written above Changesets' first heading introduce the version, so they stay on top.
+  const { intro, items } = splitVersion(block);
 
   const dependencies: Array<Dependency> = [];
-  const changes: Array<Array<string>> = [];
-  for (const lines of items) {
+  const changes: Array<Item> = [];
+  for (const { lines, major: isMajor } of items) {
     // Prose that merely starts with "Updated dependencies" names none, so it stays an entry.
     const found = DEPENDENCIES.test(lines[0] ?? '') ? parseDependencies(lines) : [];
     if (found.length > 0) {
       dependencies.push(...found);
     } else {
-      changes.push(lines);
+      changes.push({ lines, major: isMajor });
     }
   }
   const entries = await Promise.all(
-    changes.map(async (lines) => withAuthors(parseEntry(lines), options.findAuthors)),
+    changes.map(async ({ lines, major: isMajor }) =>
+      withAuthors(parseEntry(lines, isMajor), options.findAuthors),
+    ),
   );
 
-  const out = [heading, ''];
+  const out = intro === '' ? [heading, ''] : [heading, '', intro, ''];
   for (const key of SECTION_KEYS) {
     const group = entries.filter((entry) => entry.key === key);
     if (group.length > 0) {

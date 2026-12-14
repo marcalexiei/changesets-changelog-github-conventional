@@ -83,8 +83,8 @@ feat(cli): add `--watch`
 | `security: escape x`  | 🔧 Other            | Security: escape x |
 | `Escape x`            | 🔧 Other            | Escape x           |
 
-- A `!` before the colon makes the entry a breaking change, whatever the bump. A
-  `major` bump without one lands under its type.
+- A `!` before the colon makes the entry a breaking change, whatever the bump, and so does a
+  `major` bump without one.
 - The type is the lowercase name of one of the 11 types of
   [`conventional-commit-types`](https://github.com/commitizen/conventional-commit-types), as
   commitlint's `config-conventional` uses them.
@@ -147,7 +147,8 @@ changesets-changelog-github-conventional check [--cwd <dir>]
 
 Sorts the newest version of each package's `CHANGELOG.md` into sections, if it is still under
 Changesets' headings. It reads the options from `.changeset/config.json`, writes nothing until every
-changelog is sorted, and leaves a sorted version as it is.
+changelog is sorted, and leaves a sorted version as it is. Notes written above Changesets' first
+heading stay on top of the version.
 
 `--all` sorts every version still under Changesets' headings: run it once to move a changelog
 written by `@changesets/changelog-github` to this format. It looks up the author of each entry that

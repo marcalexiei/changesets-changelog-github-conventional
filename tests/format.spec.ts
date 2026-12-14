@@ -108,6 +108,22 @@ describe(formatChangelog, () => {
     );
   });
 
+  it('files every entry of a major bump under breaking changes, `!` or not', async () => {
+    const text =
+      '## 2.0.0\n\n### Major Changes\n\n- refactor: remove x\n\n- Drop y\n\n### Minor Changes\n\n- feat: add z\n';
+    await expect(format(text)).resolves.toBe(
+      '## 2.0.0\n\n### 💥 Breaking changes\n\n- Remove x\n\n- Drop y\n\n### ✨ Features\n\n- Add z\n',
+    );
+  });
+
+  it("keeps the notes written above the first heading as the version's introduction", async () => {
+    const text =
+      '## 2.0.0\n\n**No more `eslint`.**\nIt loads without it.\n\n### Minor Changes\n\n- feat: add z\n';
+    await expect(format(text)).resolves.toBe(
+      '## 2.0.0\n\n**No more `eslint`.**\nIt loads without it.\n\n### ✨ Features\n\n- Add z\n',
+    );
+  });
+
   it('files a type in capitals under Other, as `check` rejects it', async () => {
     const text = '## 1.0.0\n\n### Minor Changes\n\n- Feat(api): add x\n';
     await expect(format(text)).resolves.toBe('## 1.0.0\n\n### 🔧 Other\n\n- Feat(api): add x\n');
