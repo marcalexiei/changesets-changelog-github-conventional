@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -200,7 +200,8 @@ async function makeRepo(
   await write(
     path.join(dir, '.changeset/config.json'),
     JSON.stringify({
-      changelog: [path.join(ROOT, 'dist/index.mjs'), changelogOptions],
+      // A URL: Changesets resolves the specifier as one, so a Windows path reads as scheme `d:`.
+      changelog: [pathToFileURL(path.join(ROOT, 'dist/index.mjs')).href, changelogOptions],
       commit: false,
       access: 'public',
       baseBranch: 'main',
