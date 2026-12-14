@@ -129,12 +129,22 @@ function versionOf([heading = '']: Array<string>): string {
   return heading.slice('## '.length);
 }
 
-async function formatVersion(block: Array<string>, options: FormatOptions): Promise<Array<string>> {
-  const [heading = '', ...body] = block;
-  const items: Array<{ lines: Array<string>; major: boolean }> = [];
+interface Item {
+  lines: Array<string>;
+  /** Listed under Changesets' Major Changes. */
+  major: boolean;
+}
+
+/** Splits a version into the notes above Changesets' first heading and its list entries. */
+function splitVersion([heading = '', ...rest]: Array<string>): {
+  intro: string;
+  items: Array<Item>;
+} {
+  const firstHeading = rest.findIndex((line) => CHANGESETS_HEADING.test(line));
+  const items: Array<Item> = [];
   let item: Array<string> | undefined;
   let major = false;
-  for (const line of body) {
+  for (const line of rest.slice(firstHeading)) {
     if (CHANGESETS_HEADING.test(line)) {
       item = undefined;
       major = line === MAJOR_HEADING;
@@ -147,9 +157,16 @@ async function formatVersion(block: Array<string>, options: FormatOptions): Prom
       throw new Error(`Cannot sort ${heading}: "${line}" is not part of a list entry`);
     }
   }
+  return { intro: rest.slice(0, firstHeading).join('\n').trim(), items };
+}
+
+async function formatVersion(block: Array<string>, options: FormatOptions): Promise<Array<string>> {
+  const [heading = ''] = block;
+  // Notes written above Changesets' first heading introduce the version, so they stay on top.
+  const { intro, items } = splitVersion(block);
 
   const dependencies: Array<Dependency> = [];
-  const changes: typeof items = [];
+  const changes: Array<Item> = [];
   for (const { lines, major: isMajor } of items) {
     // Prose that merely starts with "Updated dependencies" names none, so it stays an entry.
     const found = DEPENDENCIES.test(lines[0] ?? '') ? parseDependencies(lines) : [];
@@ -165,7 +182,7 @@ async function formatVersion(block: Array<string>, options: FormatOptions): Prom
     ),
   );
 
-  const out = [heading, ''];
+  const out = intro === '' ? [heading, ''] : [heading, '', intro, ''];
   for (const key of SECTION_KEYS) {
     const group = entries.filter((entry) => entry.key === key);
     if (group.length > 0) {
