@@ -37,6 +37,7 @@ interface Dependency {
 }
 
 const CHANGESETS_HEADING = /^### (?:Major|Minor|Patch) Changes$/u;
+const MAJOR_HEADING = '### Major Changes';
 // What Changesets writes as a version heading, so `## About` above it is not taken for one.
 const VERSION_HEADING = /^## \d+\.\d+\.\d+(?:[-+]\S*)?$/u;
 const DEPENDENCIES = /^- Updated dependencies\b/u;
@@ -53,14 +54,15 @@ function capitalise(text: string): string {
   return text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 }
 
-function parseEntry([first = '', ...rest]: Array<string>): Entry {
+function parseEntry([first = '', ...rest]: Array<string>, major: boolean): Entry {
   const groups = GITHUB_LINE.exec(first)?.groups;
   const summary = groups?.['summary'] ?? first.slice(2);
   const prefix = parsePrefix(summary);
   const type = prefix?.type;
 
   let key: SectionKey = 'other';
-  if (prefix?.breaking === true) {
+  // A major bump is breaking whether or not the summary says so with `!`.
+  if (major || prefix?.breaking === true) {
     key = 'breaking';
   } else if (type !== undefined && isCommitType(type)) {
     key = type;
@@ -129,14 +131,16 @@ function versionOf([heading = '']: Array<string>): string {
 
 async function formatVersion(block: Array<string>, options: FormatOptions): Promise<Array<string>> {
   const [heading = '', ...body] = block;
-  const items: Array<Array<string>> = [];
+  const items: Array<{ lines: Array<string>; major: boolean }> = [];
   let item: Array<string> | undefined;
+  let major = false;
   for (const line of body) {
     if (CHANGESETS_HEADING.test(line)) {
       item = undefined;
+      major = line === MAJOR_HEADING;
     } else if (line.startsWith('- ')) {
       item = [line];
-      items.push(item);
+      items.push({ lines: item, major });
     } else if (line.trim() === '' || /^\s/u.test(line)) {
       item?.push(line);
     } else {
@@ -145,18 +149,20 @@ async function formatVersion(block: Array<string>, options: FormatOptions): Prom
   }
 
   const dependencies: Array<Dependency> = [];
-  const changes: Array<Array<string>> = [];
-  for (const lines of items) {
+  const changes: typeof items = [];
+  for (const { lines, major: isMajor } of items) {
     // Prose that merely starts with "Updated dependencies" names none, so it stays an entry.
     const found = DEPENDENCIES.test(lines[0] ?? '') ? parseDependencies(lines) : [];
     if (found.length > 0) {
       dependencies.push(...found);
     } else {
-      changes.push(lines);
+      changes.push({ lines, major: isMajor });
     }
   }
   const entries = await Promise.all(
-    changes.map(async (lines) => withAuthors(parseEntry(lines), options.findAuthors)),
+    changes.map(async ({ lines, major: isMajor }) =>
+      withAuthors(parseEntry(lines, isMajor), options.findAuthors),
+    ),
   );
 
   const out = [heading, ''];

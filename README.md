@@ -83,8 +83,8 @@ feat(cli): add `--watch`
 | `security: escape x`  | 🔧 Other            | Security: escape x |
 | `Escape x`            | 🔧 Other            | Escape x           |
 
-- A `!` before the colon makes the entry a breaking change, whatever the bump. A
-  `major` bump without one lands under its type.
+- A `!` before the colon makes the entry a breaking change, whatever the bump, and so does a
+  `major` bump without one.
 - The type is the lowercase name of one of the 11 types of
   [`conventional-commit-types`](https://github.com/commitizen/conventional-commit-types), as
   commitlint's `config-conventional` uses them.
