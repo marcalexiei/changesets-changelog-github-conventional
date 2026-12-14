@@ -1,0 +1,21 @@
+node_modules
+
+# OS
+.DS_Store
+
+# Project
+dist
+coverage
+*.tsbuildinfo
+*.tgz
+.tmp
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.code-workspace
+
+# Agent scratch
+.claude/*

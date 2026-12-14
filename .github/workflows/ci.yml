@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  # head_ref is empty on push, so each commit on main gets its own group and is never cancelled
+  group: '${{ github.workflow }}-${{ github.head_ref || github.sha }}'
+  cancel-in-progress: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-test:
+    name: Build and test ${{ matrix.node }} on ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+        os: [ubuntu-26.04]
+        # one leg: what differs on Windows is paths and line endings, not Node
+        include:
+          - node: 26
+            os: windows-2025
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dependencies
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        with:
+          node-version: ${{ matrix.node }}
+          save-cache: ${{ matrix.node == 26 && matrix.os == 'ubuntu-26.04' }}
+
+      # The end-to-end spec builds the package and runs `changeset version` with it.
+      - name: Run tests
+        run: pnpm run test
+
+  code-checks:
+    name: Code checks
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dependencies
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        with:
+          save-cache: false # shares its cache key with the Node 26 test leg
+
+      # First, before anything builds: knip must pass on a clean checkout.
+      - name: Lint (knip)
+        run: pnpm run lint:knip
+
+      - name: Format
+        run: pnpm run format:check
+
+      - name: Lint
+        run: pnpm run lint:ci
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint (changesets)
+        run: pnpm run lint:changesets
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Lint (packaging and published types)
+        run: pnpm run lint:publish
+
+  github-actions-audit:
+    name: GitHub Actions audit
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # required to check out the repository
+    steps:
+      - name: Audit GitHub Actions
+        uses: marcalexiei/github-actions/audit-github-actions@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+
+  ci-ok:
+    name: CI OK
+    runs-on: ubuntu-26.04
+    timeout-minutes: 1
+    if: ${{ always() }}
+    needs:
+      - build-and-test
+      - code-checks
+      - github-actions-audit
+    permissions:
+      actions: read # required to list the run's jobs
+      contents: read # required to read the workflow file
+    steps:
+      - name: Check needed jobs
+        uses: marcalexiei/github-actions/check-needs@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        with:
+          needs: ${{ toJSON(needs) }}

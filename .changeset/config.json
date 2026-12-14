@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4/schema.json",
+  "changelog": [
+    "../src/index.ts",
+    { "repo": "marcalexiei/changesets-changelog-github-conventional" }
+  ],
+  "commit": false,
+  "fixed": [],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "stagedPublishing": true,
+  "updateInternalDependencies": "patch",
+  "ignore": []
+}

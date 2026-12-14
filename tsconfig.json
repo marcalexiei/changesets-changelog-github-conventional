@@ -1,0 +1,39 @@
+{
+  // Visit https://aka.ms/tsconfig to read more about this file
+  "compilerOptions": {
+    // Type Checking
+    "strict": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Modules
+    "module": "nodenext",
+    "target": "esnext",
+    "types": ["node"],
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+
+    // A relative import names the file that exists, so `node src/bin.ts` runs the source.
+    "allowImportingTsExtensions": true,
+
+    // Emit
+    // Off: tsdown builds, from `tsconfig.build.json`
+    "noEmit": true,
+
+    // Interop Constraints
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    // Node strips the types when `.changeset/config.json` loads the source.
+    "erasableSyntaxOnly": true,
+
+    // Completeness
+    "skipLibCheck": false
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "changesets-changelog-github-conventional",
+  "version": "0.0.0",
+  "description": "Changesets changelog in emoji sections by conventional type, with GitHub links, and a check for changesets",
+  "keywords": [
+    "changelog",
+    "changesets",
+    "conventional-commits",
+    "github",
+    "gitmoji"
+  ],
+  "homepage": "https://github.com/marcalexiei/changesets-changelog-github-conventional#readme",
+  "bugs": "https://github.com/marcalexiei/changesets-changelog-github-conventional/issues",
+  "license": "MIT",
+  "author": "Marco Pasqualetti @marcalexiei",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcalexiei/changesets-changelog-github-conventional.git"
+  },
+  "bin": "./dist/bin.mjs",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "build": "tsdown",
+    "test": "vitest --run",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint",
+    "lint:ci": "oxlint --format=github",
+    "lint:fix": "oxlint --fix",
+    "lint:knip": "knip",
+    "lint:changesets": "node src/bin.ts check",
+    "lint:publish": "attw --pack . --profile esm-only && publint --strict",
+    "typecheck": "tsc && tsc -p tsconfig.build.json",
+    "validate": "node scripts/validate.ts",
+    "release": "pnpm run build && changeset publish",
+    "release:version": "changeset version && node src/bin.ts format",
+    "release:tag": "node scripts/check-published.ts && changeset git-tag"
+  },
+  "dependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/get-github-info": "^1.0.1",
+    "@changesets/types": "^7.1.0",
+    "@manypkg/get-packages": "^3.1.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@changesets/cli": "3.1.0",
+    "@marcalexiei/oxfmt-config": "2.0.1",
+    "@marcalexiei/oxlint-config": "1.12.1",
+    "@types/node": "26.6.12",
+    "conventional-commit-types": "3.0.0",
+    "knip": "6.45.1",
+    "lefthook": "2.2.1",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "publint": "0.3.25",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "valibot": "1.6.0",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@changesets/cli": "^3.0.0"
+  },
+  "engines": {
+    "node": "^22.11 || ^24 || >=26"
+  },
+  "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"
+}

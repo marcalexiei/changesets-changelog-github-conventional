@@ -1,0 +1,96 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+
+  extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
+
+  timezone: 'Etc/UTC',
+
+  // Not `auto`, which drops the prefixes when it scores the recent history low.
+  semanticCommits: 'enabled',
+
+  // pnpm's own `minimumReleaseAge` guards the install; this one guards the PR.
+  minimumReleaseAge: '7 days',
+
+  prConcurrentLimit: 10,
+  prHourlyLimit: 0,
+
+  automergeStrategy: 'squash',
+
+  packageRules: [
+    // Commit prefixes. Scope defaults to `deps`.
+    { matchPackageNames: ['*'], semanticCommitType: 'build' },
+    { matchDepTypes: ['devDependencies'], semanticCommitScope: 'deps-dev' },
+    { matchManagers: ['github-actions'], semanticCommitType: 'ci' },
+
+    // npm updates land twice a week.
+    { matchManagers: ['npm'], schedule: ['* * * * 3,6'] },
+
+    // Our own packages, as pnpm's `minimumReleaseAgeExclude`: waiting on them guards against nothing.
+    {
+      matchPackageNames: ['@marcalexiei/oxfmt-config', '@marcalexiei/oxlint-config'],
+      minimumReleaseAge: null,
+    },
+
+    // Groups.
+    { matchPackageNames: ['vitest', '@vitest/*'], groupName: 'vitest' },
+    { matchPackageNames: ['typescript', '@types/*'], groupName: 'typescript' },
+    { matchPackageNames: ['@changesets/*'], groupName: 'changesets' },
+    { matchPackageNames: ['oxfmt', '@marcalexiei/oxfmt-config'], groupName: 'oxfmt' },
+    {
+      matchPackageNames: ['oxlint', 'oxlint-tsgolint', '@marcalexiei/oxlint-config'],
+      groupName: 'oxlint',
+    },
+
+    // Held back, after the groups so a group cannot re-enable them.
+    { matchPackageNames: ['@types/node'], matchUpdateTypes: ['major'], enabled: false },
+
+    // Automerged behind `CI OK`. A major stays manual, and a `dependencies` bump needs a changeset anyway.
+    {
+      matchDepTypes: ['devDependencies'],
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
+      automerge: true,
+    },
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
+      automerge: true,
+    },
+    // Bundled into what is published, or what builds and publishes it, which `CI OK` does not exercise.
+    {
+      matchPackageNames: [
+        'typescript',
+        'tsdown',
+        'valibot',
+        'conventional-commit-types',
+        '@changesets/*',
+      ],
+      automerge: false,
+    },
+    {
+      matchManagers: ['github-actions'],
+      matchFileNames: ['.github/workflows/release.yml'],
+      automerge: false,
+    },
+
+    // The CI matrix's runners.
+    {
+      matchManagers: ['custom.regex'],
+      matchDatasources: ['github-runners'],
+      semanticCommitType: 'ci',
+    },
+  ],
+
+  customManagers: [
+    // The `github-actions` manager reads a literal `runs-on`, never a `matrix.os` list.
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/[^/]+\\.ya?ml$/'],
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        'os: \\[[^\\]]*\\]',
+        '(?<depName>ubuntu|macos|windows)-(?<currentValue>[\\d.]+)',
+      ],
+      datasourceTemplate: 'github-runners',
+    },
+  ],
+}

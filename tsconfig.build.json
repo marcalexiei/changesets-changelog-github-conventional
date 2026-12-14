@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src"],
+  "compilerOptions": {
+    // oxc writes the declarations without the type checker, which needs every export's type spelled out.
+    "isolatedDeclarations": true,
+    "declaration": true
+  }
+}
