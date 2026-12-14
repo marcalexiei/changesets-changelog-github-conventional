@@ -1,6 +1,6 @@
 {
   "name": "changesets-changelog-github-conventional",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Changesets changelog in emoji sections by conventional type, with GitHub links, and a check for changesets",
   "keywords": [
     "changelog",
