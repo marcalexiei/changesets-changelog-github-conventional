@@ -26,9 +26,6 @@ export default defineConfig({
     'jsdoc/empty-tags': 'error',
     'jsdoc/no-blank-blocks': 'error',
 
-    // A module exports next to what it defines, so its shape reads top to bottom.
-    'import/exports-last': 'off',
-
     // A required parameter still has to be passed, so an explicit `undefined` argument is not useless.
     'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
   },
