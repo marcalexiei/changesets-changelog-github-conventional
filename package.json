@@ -60,7 +60,7 @@
     "@marcalexiei/oxlint-config": "1.13.3",
     "@types/node": "26.6.12",
     "conventional-commit-types": "3.0.0",
-    "knip": "6.56.0",
+    "knip": "6.56.2",
     "lefthook": "2.3.3",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
