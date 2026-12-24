@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Dependencies
-        uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
         with:
           node-version: ${{ matrix.node }}
           save-cache: ${{ matrix.node == 26 && matrix.os == 'ubuntu-26.04' }}
@@ -71,7 +71,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Dependencies
-        uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
         with:
           save-cache: false # shares its cache key with the Node 26 test leg
 
@@ -121,6 +121,6 @@ jobs:
       contents: read # required to read the workflow file
     steps:
       - name: Check needed jobs
-        uses: marcalexiei/github-actions/check-needs@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        uses: marcalexiei/github-actions/check-needs@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
         with:
           needs: ${{ toJSON(needs) }}
